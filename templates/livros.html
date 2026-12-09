@@ -1,73 +1,80 @@
 {% extends "base.html" %}
+{% from "_componentes.html" import capa, atributos_busca, selo_situacao, barra_ferramentas %}
+{% block title %}Acervo{% endblock %}
 {% block content %}
-<h2 class="mb-3">Todos os livros da biblioteca</h2>
+<div class="cabecalho-pagina">
+  <div>
+    <p class="sobretitulo">Acervo completo</p>
+    <h1>Todos os livros da biblioteca</h1>
+    <p class="cabecalho-pagina__desc">{{ livros|length }} títulos cadastrados · {{ livros|map(attribute='quantidade_total')|select|sum }} exemplares</p>
+  </div>
+  <a href="{{ url_for('novo_livro') }}" class="btn btn--azul">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Cadastrar livro
+  </a>
+</div>
 
-<table class="table table-striped table-hover">
-  <thead>
-    <tr>
-      <th>ID</th>
-      <th>Título</th>
-      <th>Autor</th>
-      <th>Editora</th>
-      <th>Prateleira</th>
-      <th>Ano</th>
-      <th>ISBN</th>
-      <th>Observação</th>
-      <th>Qtd. total</th>
-      <th>Disponíveis</th>
-      <th>Situação</th>
-      <th>Aluno atual</th>
-      <th>Previsto para</th>
-      <th>Ações</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for l in livros %}
-    <tr>
-      <td>{{ l.id }}</td>
-      <td>{{ l.titulo }}</td>
-      <td>{{ l.autor or "-" }}</td>
-      <td>{{ l.editora or "-" }}</td>
-      <td>{{ l.prateleira or "-" }}</td>
-      <td>{{ l.ano or "-" }}</td>
-      <td>{{ l.isbn or "-" }}</td>
-      <td>{{ l.observacao or "-" }}</td>
-      <td>{{ l.quantidade_total }}</td>
-      <td>{{ l.quantidade_disponivel }}</td>
-      <td>
-        {% if l.emprestimo_id %}
-          Emprestado
-        {% else %}
-          Disponível
-        {% endif %}
-      </td>
-      <td>
-        {% if l.emprestimo_id %}
-          {{ l.nome_aluno }}
-        {% else %}
-          -
-        {% endif %}
-      </td>
-      <td>
-        {% if l.emprestimo_id %}
-          {{ l.data_prevista_devolucao|data_br }}
-        {% else %}
-          -
-        {% endif %}
-      </td>
-      <td>
-        <a href="{{ url_for('editar_livro', livro_id=l.id) }}" class="btn btn-sm btn-primary">Editar</a>
-        <a href="{{ url_for('historico_livro', livro_id=l.id) }}" class="btn btn-sm btn-outline-secondary">Histórico</a>
-        {% if not l.emprestimo_id %}
-          <a href="{{ url_for('novo_emprestimo', livro_id=l.id) }}" class="btn btn-sm btn-success">Emprestar</a>
-        {% endif %}
-      </td>
-    </tr>
-    {% else %}
-    <tr>
-      <td colspan="14">Nenhum livro cadastrado.</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<div class="painel painel--ferramentas">
+  {{ barra_ferramentas("Filtrar por título, autor, editora, ISBN, prateleira ou aluno") }}
+</div>
+
+<div class="painel painel--tabela">
+  <table class="tabela tabela--acervo">
+    <thead>
+      <tr>
+        <th>Livro</th>
+        <th>Prateleira</th>
+        <th>Ano</th>
+        <th>ISBN</th>
+        <th>Observação</th>
+        <th class="num">Exemplares</th>
+        <th>Situação</th>
+        <th class="acoes">Ações</th>
+      </tr>
+    </thead>
+    <tbody data-lista data-pagina="60">
+      {% for l in livros %}
+      <tr {{ atributos_busca(l) }}>
+        <td data-rotulo="Livro">
+          <div class="celula-livro">
+            {{ capa(l, 'capa--mini') }}
+            <div>
+              <span class="livro__codigo">#{{ l.id }}</span>
+              <strong class="celula-livro__titulo" data-t>{{ l.titulo }}</strong>
+              <span class="celula-livro__autor">{{ l.autor or "-" }}{% if l.editora %} · {{ l.editora }}{% endif %}</span>
+            </div>
+          </div>
+        </td>
+        <td data-rotulo="Prateleira">{% if l.prateleira %}<span class="etiqueta">{{ l.prateleira }}</span>{% else %}-{% endif %}</td>
+        <td data-rotulo="Ano">{{ l.ano or "-" }}</td>
+        <td data-rotulo="ISBN" class="mono">{{ l.isbn or "-" }}</td>
+        <td data-rotulo="Observação" class="obs">{{ l.observacao or "-" }}</td>
+        <td data-rotulo="Exemplares" class="num"><span><strong>{{ l.quantidade_disponivel }}</strong><span class="suave"> / {{ l.quantidade_total }}</span></span></td>
+        <td data-rotulo="Situação">
+          {{ selo_situacao(l) }}
+          {% if l.emprestimo_id %}
+          <span class="situacao-det">{{ l.nome_aluno }}<br>até <span data-prazo data-prevista="{{ l.data_prevista_devolucao or '' }}">{{ l.data_prevista_devolucao|data_br }}</span></span>
+          {% endif %}
+        </td>
+        <td class="acoes">
+          <div class="grupo-acoes">
+            {% if not l.emprestimo_id %}
+              <a href="{{ url_for('novo_emprestimo', livro_id=l.id) }}" class="btn btn--azul btn--p">Emprestar</a>
+            {% endif %}
+            <a href="{{ url_for('editar_livro', livro_id=l.id) }}" class="btn btn--fantasma btn--p">Editar</a>
+            <a href="{{ url_for('historico_livro', livro_id=l.id) }}" class="btn btn--fantasma btn--p">Histórico</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="vazio vazio--claro" data-vazio {% if livros %}hidden{% endif %}>
+    <h2>Nenhum livro {% if livros %}encontrado{% else %}cadastrado{% endif %}</h2>
+    <p><a href="{{ url_for('novo_livro') }}">Cadastrar um livro</a></p>
+  </div>
+</div>
+
+<div class="mais" data-mais hidden>
+  <button type="button" class="btn btn--fantasma" data-mais-btn>Mostrar mais livros</button>
+</div>
 {% endblock %}

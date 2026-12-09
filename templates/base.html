@@ -2,48 +2,73 @@
 <html lang="pt-br">
   <head>
     <meta charset="utf-8">
-    <title>Biblioteca Marista</title>
+    <title>{% block title %}Biblioteca{% endblock %} · Biblioteca Marista Birigui</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <!-- Bootstrap -->
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
-      rel="stylesheet">
+    <meta name="theme-color" content="#003A63">
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css?v=1">
   </head>
-  <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
-      <div class="container">
-        <a class="navbar-brand" href="{{ url_for('index') }}">Biblioteca Marista</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
-          <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="nav">
-          <ul class="navbar-nav me-auto">
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('listar_livros') }}">Livros</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('emprestimos_abertos') }}">Empréstimos abertos</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{{ url_for('emprestimos_atrasados') }}">Em atraso</a>
-            </li>
-          </ul>
-        </div>
+  <body data-page="{{ request.endpoint }}">
+    {% set ep = request.endpoint %}
+    <header class="topo">
+      <div class="topo__inner">
+        <a class="marca" href="{{ url_for('index') }}" aria-label="Biblioteca Marista – início">
+          <img src="/img/monograma-branco.svg" alt="" class="marca__simbolo" width="44" height="44">
+          <span class="marca__texto">
+            <span class="marca__titulo">Biblioteca</span>
+            <span class="marca__sub">Colégio Marista Birigui</span>
+          </span>
+        </a>
+        <nav class="menu" aria-label="Navegação principal">
+          <a href="{{ url_for('index') }}" class="menu__link {% if ep in ['index','novo_emprestimo'] %}is-ativo{% endif %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Balcão
+          </a>
+          <a href="{{ url_for('listar_livros') }}" class="menu__link {% if ep in ['listar_livros','editar_livro','historico_livro'] %}is-ativo{% endif %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>Acervo
+          </a>
+          <a href="{{ url_for('emprestimos_abertos') }}" class="menu__link {% if ep == 'emprestimos_abertos' %}is-ativo{% endif %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></svg>Empréstimos
+          </a>
+          <a href="{{ url_for('emprestimos_atrasados') }}" class="menu__link {% if ep == 'emprestimos_atrasados' %}is-ativo{% endif %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Em atraso
+          </a>
+        </nav>
+        <a href="{{ url_for('novo_livro') }}" class="btn btn--amarelo topo__cta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo livro</span>
+        </a>
       </div>
-    </nav>
+    </header>
 
-    <div class="container mb-4">
+    <main class="conteudo">
       {% with messages = get_flashed_messages() %}
         {% if messages %}
+          <div class="avisos" role="status">
           {% for m in messages %}
-            <div class="alert alert-info">{{ m }}</div>
+            {% set ml = m|lower %}
+            {% if 'sucesso' in ml %}{% set tipo = 'ok' %}{% elif 'erro' in ml or 'já existe' in ml or 'não ' in ml or 'inválid' in ml or 'obrigatóri' in ml or 'deve' in ml %}{% set tipo = 'erro' %}{% else %}{% set tipo = 'info' %}{% endif %}
+            <div class="aviso aviso--{{ tipo }}">
+              <span class="aviso__icone" aria-hidden="true">{% if tipo == 'ok' %}✓{% elif tipo == 'erro' %}!{% else %}i{% endif %}</span>
+              <span class="aviso__texto">{{ m }}</span>
+              <button type="button" class="aviso__fechar" aria-label="Fechar aviso">×</button>
+            </div>
           {% endfor %}
+          </div>
         {% endif %}
       {% endwith %}
 
       {% block content %}{% endblock %}
-    </div>
+    </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <footer class="rodape">
+      <div class="rodape__inner">
+        <img src="/img/logo-marista-branca.svg" alt="Colégio Marista Birigui" class="rodape__logo" loading="lazy" width="140" height="93">
+        <p>Biblioteca escolar · Colégio Marista Birigui</p>
+      </div>
+    </footer>
+
+    <script src="/js/app.js?v=1" defer></script>
   </body>
 </html>

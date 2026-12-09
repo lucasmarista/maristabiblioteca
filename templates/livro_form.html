@@ -1,83 +1,123 @@
 {% extends "base.html" %}
+{% from "_componentes.html" import capa %}
+{% block title %}{% if livro %}Editar livro{% else %}Novo livro{% endif %}{% endblock %}
 {% block content %}
 
-{% if livro %}
-  <h3>Editar livro #{{ livro.id }}</h3>
-  <form method="post" action="{{ url_for('editar_livro', livro_id=livro.id) }}" class="d-inline">
-{% else %}
-  <h3>Cadastrar novo livro</h3>
-  <form method="post" action="{{ url_for('novo_livro') }}" class="d-inline">
-{% endif %}
+<a href="{{ url_for('listar_livros') }}" class="voltar">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Voltar ao acervo
+</a>
 
-  {% if not livro %}
-    <label>ID (manual) *</label>
-    <input type="number" name="id" class="form-control mb-2" required>
-  {% else %}
-    <p><strong>ID:</strong> {{ livro.id }}</p>
-  {% endif %}
-
-  <label>Título *</label>
-  <input type="text" name="titulo"
-         value="{{ livro.titulo if livro else '' }}"
-         class="form-control mb-2" required>
-
-  <label>Autor</label>
-  <input type="text" name="autor"
-         value="{{ livro.autor if livro else '' }}"
-         class="form-control mb-2">
-
-  <label>Editora</label>
-  <input type="text" name="editora"
-         value="{{ livro.editora if livro else '' }}"
-         class="form-control mb-2">
-
-  <label>Prateleira</label>
-  <input type="text" name="prateleira"
-         value="{{ livro.prateleira if livro else '' }}"
-         class="form-control mb-2"
-         placeholder="Ex.: A3, Estante 2, Infantil, etc.">
-
-  <label>Observação (opcional)</label>
-  <textarea name="observacao" class="form-control mb-2"
-            placeholder="Ex.: capa rasgada, edição antiga, livro muito procurado...">{{ livro.observacao if livro else '' }}</textarea>
-
-  <label>Ano</label>
-  <input type="number" name="ano"
-         value="{{ livro.ano if livro and livro.ano else '' }}"
-         class="form-control mb-2">
-
-  <label>ISBN</label>
-  <input type="text" name="isbn"
-         value="{{ livro.isbn if livro else '' }}"
-         class="form-control mb-2">
-
+<div class="cabecalho-pagina">
+  <div>
+    <p class="sobretitulo">{% if livro %}Livro #{{ livro.id }}{% else %}Cadastro{% endif %}</p>
+    <h1>{% if livro %}Editar livro{% else %}Cadastrar novo livro{% endif %}</h1>
+  </div>
   {% if livro %}
-    <label>Quantidade total</label>
-    <input type="number" name="quantidade_total"
-           value="{{ livro.quantidade_total }}"
-           class="form-control mb-2">
-
-    <label>Quantidade disponível</label>
-    <input type="number" name="quantidade_disponivel"
-           value="{{ livro.quantidade_disponivel }}"
-           class="form-control mb-3">
-  {% else %}
-    <label>Quantidade (exemplares) *</label>
-    <input type="number" name="quantidade" min="1"
-           class="form-control mb-3" required>
+  <div class="grupo-acoes">
+    <a href="{{ url_for('historico_livro', livro_id=livro.id) }}" class="btn btn--fantasma">Histórico</a>
+    <a href="{{ url_for('novo_emprestimo', livro_id=livro.id) }}" class="btn btn--azul">Emprestar</a>
+  </div>
   {% endif %}
+</div>
 
-  <button type="submit" class="btn btn-primary">Salvar</button>
-  <a href="{{ url_for('listar_livros') }}" class="btn btn-secondary">Cancelar</a>
-</form>
+<div class="duas-colunas">
+  <aside class="painel painel--capa">
+    <div data-capa-preview>
+      {{ capa(livro if livro else {'titulo': 'Novo livro', 'autor': '', 'isbn': ''}, 'capa--grande') }}
+    </div>
+    <p class="dica">A capa é buscada automaticamente pelo ISBN (ou pelo título e autor).</p>
+  </aside>
+
+  <div class="painel">
+    {% if livro %}
+    <form method="post" action="{{ url_for('editar_livro', livro_id=livro.id) }}" class="formulario" data-form-livro>
+    {% else %}
+    <form method="post" action="{{ url_for('novo_livro') }}" class="formulario" data-form-livro>
+    {% endif %}
+
+      <fieldset>
+        <legend>Identificação</legend>
+        <div class="campos">
+          {% if not livro %}
+          <label class="campo campo--p">
+            <span>Código (ID) <em>*</em></span>
+            <input type="number" name="id" required inputmode="numeric" placeholder="Ex.: 2548">
+          </label>
+          {% endif %}
+          <label class="campo campo--g">
+            <span>Título <em>*</em></span>
+            <input type="text" name="titulo" value="{{ livro.titulo if livro else '' }}" required>
+          </label>
+          <label class="campo">
+            <span>Autor</span>
+            <input type="text" name="autor" value="{{ livro.autor if livro and livro.autor else '' }}">
+          </label>
+          <label class="campo">
+            <span>Editora</span>
+            <input type="text" name="editora" value="{{ livro.editora if livro and livro.editora else '' }}">
+          </label>
+          <label class="campo campo--p">
+            <span>Ano</span>
+            <input type="number" name="ano" value="{{ livro.ano if livro and livro.ano else '' }}" inputmode="numeric">
+          </label>
+          <label class="campo">
+            <span>ISBN</span>
+            <input type="text" name="isbn" value="{{ livro.isbn if livro and livro.isbn else '' }}" placeholder="978-85-..." data-isbn-input>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Na biblioteca</legend>
+        <div class="campos">
+          <label class="campo">
+            <span>Prateleira</span>
+            <input type="text" name="prateleira" value="{{ livro.prateleira if livro and livro.prateleira else '' }}" placeholder="Ex.: A3, Estante 2, Infantil..." list="lista-prateleiras">
+          </label>
+          {% if livro %}
+          <label class="campo campo--p">
+            <span>Quantidade total</span>
+            <input type="number" name="quantidade_total" value="{{ livro.quantidade_total }}" inputmode="numeric">
+          </label>
+          <label class="campo campo--p">
+            <span>Disponíveis</span>
+            <input type="number" name="quantidade_disponivel" value="{{ livro.quantidade_disponivel }}" inputmode="numeric">
+          </label>
+          {% else %}
+          <label class="campo campo--p">
+            <span>Exemplares <em>*</em></span>
+            <input type="number" name="quantidade" min="1" value="1" required inputmode="numeric">
+          </label>
+          {% endif %}
+          <label class="campo campo--g">
+            <span>Observação <small>(opcional)</small></span>
+            <textarea name="observacao" rows="3" placeholder="Ex.: capa rasgada, edição antiga, livro muito procurado...">{{ livro.observacao if livro and livro.observacao else '' }}</textarea>
+          </label>
+        </div>
+        <datalist id="lista-prateleiras">
+          {% for p in ['Infantil','Infantojuvenil','Romance','Didático','Literatura','Ficção','Poesia','Aventura'] %}<option value="{{ p }}">{% endfor %}
+        </datalist>
+      </fieldset>
+
+      <div class="formulario__rodape">
+        <a href="{{ url_for('listar_livros') }}" class="btn btn--fantasma">Cancelar</a>
+        <button type="submit" class="btn btn--azul">Salvar livro</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 {% if livro %}
-<form method="post"
-      action="{{ url_for('excluir_livro', livro_id=livro.id) }}"
-      class="d-inline"
-      onsubmit="return confirm('Tem certeza que deseja excluir este livro?');">
-  <button type="submit" class="btn btn-danger">Excluir livro</button>
-</form>
+<div class="painel painel--perigo">
+  <div>
+    <h2>Excluir este livro</h2>
+    <p>Remove o livro e todo o histórico de empréstimos dele. Não dá para desfazer.</p>
+  </div>
+  <form method="post" action="{{ url_for('excluir_livro', livro_id=livro.id) }}"
+        onsubmit="return confirm('Tem certeza que deseja excluir este livro?');">
+    <button type="submit" class="btn btn--vermelho">Excluir livro</button>
+  </form>
+</div>
 {% endif %}
 
 {% endblock %}
