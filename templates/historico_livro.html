@@ -1,43 +1,64 @@
 {% extends "base.html" %}
+{% from "_componentes.html" import capa %}
+{% block title %}Histórico · {{ livro.titulo }}{% endblock %}
 {% block content %}
-<h3>Histórico de empréstimos – {{ livro.titulo }}</h3>
-<p>
-  <strong>ID:</strong> {{ livro.id }} |
-  <strong>Prateleira:</strong> {{ livro.prateleira or '-' }} |
-  <strong>Editora:</strong> {{ livro.editora or '-' }}
-  {% if livro.observacao %}
-    <br><strong>Obs. do livro:</strong> {{ livro.observacao }}
+
+<a href="{{ url_for('listar_livros') }}" class="voltar">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Voltar ao acervo
+</a>
+
+<div class="painel ficha ficha--horizontal">
+  {{ capa(livro, 'capa--media') }}
+  <div class="ficha__info">
+    <p class="sobretitulo">Histórico de empréstimos · últimos 3 meses</p>
+    <h1 class="ficha__titulo">{{ livro.titulo }}</h1>
+    <p class="ficha__autor">{{ livro.autor or 'Autor não informado' }}</p>
+    <dl class="ficha__dados">
+      <div><dt>Código</dt><dd>#{{ livro.id }}</dd></div>
+      <div><dt>Prateleira</dt><dd>{{ livro.prateleira or '-' }}</dd></div>
+      <div><dt>Editora</dt><dd>{{ livro.editora or '-' }}</dd></div>
+      <div><dt>Disponíveis</dt><dd>{{ livro.quantidade_disponivel }} de {{ livro.quantidade_total }}</dd></div>
+    </dl>
+    {% if livro.observacao %}<p class="ficha__obs"><strong>Obs.:</strong> {{ livro.observacao }}</p>{% endif %}
+    <div class="grupo-acoes">
+      <a href="{{ url_for('novo_emprestimo', livro_id=livro.id) }}" class="btn btn--azul btn--p">Emprestar</a>
+      <a href="{{ url_for('editar_livro', livro_id=livro.id) }}" class="btn btn--fantasma btn--p">Editar livro</a>
+    </div>
+  </div>
+</div>
+
+<div class="painel painel--tabela">
+  <table class="tabela">
+    <thead>
+      <tr>
+        <th>Aluno</th>
+        <th>Emprestado em</th>
+        <th>Previsto</th>
+        <th>Devolução</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in historico %}
+      <tr>
+        <td data-rotulo="Aluno"><strong>{{ e.nome_aluno }}</strong><span class="celula-livro__autor">{{ e.serie or 'Série não informada' }}</span></td>
+        <td data-rotulo="Emprestado em">{{ e.data_emprestimo|data_br }}</td>
+        <td data-rotulo="Previsto">{{ e.data_prevista_devolucao|data_br }}</td>
+        <td data-rotulo="Devolução">{{ e.data_devolucao|data_br }}</td>
+        <td data-rotulo="Status">
+          {% if e.status == 'DEVOLVIDO' %}<span class="selo selo--ok">Devolvido</span>
+          {% elif e.status == 'EM_ABERTO' %}<span class="selo selo--emprestado" data-selo-prazo data-prevista="{{ e.data_prevista_devolucao or '' }}">Em aberto</span>
+          {% else %}<span class="selo selo--neutro">{{ e.status }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not historico %}
+  <div class="vazio vazio--claro">
+    <h2>Sem empréstimos recentes</h2>
+    <p>Nenhum empréstimo registrado para este livro nos últimos 3 meses.</p>
+  </div>
   {% endif %}
-</p>
-
-<a href="{{ url_for('listar_livros') }}" class="btn btn-secondary mb-3">Voltar para livros</a>
-
-<table class="table table-striped table-hover">
-  <thead>
-    <tr>
-      <th>Aluno</th>
-      <th>Série</th>
-      <th>Data empréstimo</th>
-      <th>Previsto</th>
-      <th>Devolução</th>
-      <th>Status</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for e in historico %}
-    <tr>
-      <td>{{ e.nome_aluno }}</td>
-      <td>{{ e.serie or '-' }}</td>
-      <td>{{ e.data_emprestimo|data_br }}</td>
-      <td>{{ e.data_prevista_devolucao|data_br }}</td>
-      <td>{{ e.data_devolucao|data_br }}</td>
-      <td>{{ e.status }}</td>
-    </tr>
-    {% else %}
-    <tr>
-      <td colspan="6">Nenhum empréstimo registrado para este livro nos últimos 3 meses.</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+</div>
 {% endblock %}

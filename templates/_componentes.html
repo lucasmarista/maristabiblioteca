@@ -1,0 +1,60 @@
+{# Componentes reutilizados nas telas #}
+
+{% macro capa(l, tamanho='') -%}
+<div class="capa {{ tamanho }}" data-capa data-isbn="{{ l.isbn or '' }}">
+  <span class="capa__ph" aria-hidden="true">
+    <span class="capa__ph-titulo">{{ l.titulo }}</span>
+    <span class="capa__ph-autor">{{ l.autor or '' }}</span>
+  </span>
+</div>
+{%- endmacro %}
+
+{% macro atributos_busca(l) -%}
+data-item data-id="{{ l.id }}" data-prateleira="{{ l.prateleira or '' }}" data-status="{{ 'emprestado' if l.emprestimo_id else ('disponivel' if l.quantidade_disponivel and l.quantidade_disponivel > 0 else 'indisponivel') }}"{% if l.data_prevista_devolucao %} data-prevista="{{ l.data_prevista_devolucao }}"{% endif %}
+{%- endmacro %}
+
+{% macro selo_situacao(l) -%}
+{% if l.emprestimo_id %}
+  <span class="selo selo--emprestado" data-selo-prazo data-prevista="{{ l.data_prevista_devolucao or '' }}">Emprestado</span>
+{% elif l.quantidade_disponivel and l.quantidade_disponivel > 0 %}
+  <span class="selo selo--ok">Disponível</span>
+{% else %}
+  <span class="selo selo--neutro">Sem exemplares</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro barra_ferramentas(placeholder, termo='', com_status=True, nome_q='q') -%}
+<div class="ferramentas" data-ferramentas>
+  <label class="busca">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input type="search" name="{{ nome_q }}" value="{{ termo or '' }}" placeholder="{{ placeholder }}" autocomplete="off" data-busca-input aria-label="Buscar">
+    <kbd class="busca__atalho" aria-hidden="true">/</kbd>
+  </label>
+  <div class="ferramentas__linha">
+    {% if com_status %}
+    <div class="chips" role="group" aria-label="Filtrar por situação">
+      <button type="button" class="chip is-ativo" data-filtro="todos">Todos</button>
+      <button type="button" class="chip" data-filtro="disponivel">Disponíveis</button>
+      <button type="button" class="chip" data-filtro="emprestado">Emprestados</button>
+      <button type="button" class="chip chip--alerta" data-filtro="atrasado">Em atraso</button>
+    </div>
+    {% endif %}
+    <div class="ferramentas__selects">
+      <label class="select">
+        <span class="sr-only">Prateleira</span>
+        <select data-prateleira-select><option value="">Todas as prateleiras</option></select>
+      </label>
+      <label class="select">
+        <span class="sr-only">Ordenar</span>
+        <select data-ordem>
+          <option value="id">Ordem: código</option>
+          <option value="titulo">Título (A–Z)</option>
+          <option value="autor">Autor (A–Z)</option>
+          <option value="prevista">Devolução mais próxima</option>
+        </select>
+      </label>
+    </div>
+  </div>
+  <p class="ferramentas__contagem" data-contagem aria-live="polite"></p>
+</div>
+{%- endmacro %}

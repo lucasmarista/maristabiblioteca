@@ -5,7 +5,11 @@ from datetime import datetime, timedelta, date
 import psycopg2
 import psycopg2.extras
 
-app = Flask(__name__)
+# Arquivos estáticos (CSS, JS, logo) ficam em public/.
+# Na Vercel eles saem direto pela CDN; no Render/local o Flask serve a mesma pasta.
+app = Flask(__name__, static_folder="public", static_url_path="")
+app.jinja_env.trim_blocks = True
+app.jinja_env.lstrip_blocks = True
 app.secret_key = "biblioteca_marista_2025"
 
 # --------------------------------------------------------------------
