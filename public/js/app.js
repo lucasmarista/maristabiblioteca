@@ -1,7 +1,7 @@
 /* Biblioteca Marista – interações da interface
    - busca instantânea, filtros, ordenação e "mostrar mais"
    - prazos (atrasado / vence hoje) calculados no navegador
-   - capas dos livros (Google Books + Open Library) com cache local */
+   - capas dos livros (Amazon por ISBN + Google Books + Open Library) com cache local */
 (function () {
   "use strict";
 
@@ -218,7 +218,7 @@
   function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
 
   var Capas = (function () {
-    var CHAVE = "biblioteca-capas-v1";
+    var CHAVE = "biblioteca-capas-v2";
     var NEG_VALIDADE = 1000 * 60 * 60 * 24 * 14; // tenta de novo depois de 14 dias
     var cache = {};
     try { cache = JSON.parse(localStorage.getItem(CHAVE) || "{}"); } catch (e) { cache = {}; }
@@ -269,6 +269,28 @@
         return null;
       }).catch(function () { return null; });
     }
+    function sondarImagem(url) { // resolve com a URL se for uma imagem de verdade (não o pixel de "sem capa")
+      return new Promise(function (ok) {
+        var img = new Image();
+        img.referrerPolicy = "no-referrer";
+        img.onload = function () { ok(img.naturalWidth > 40 ? url : null); };
+        img.onerror = function () { ok(null); };
+        img.src = url;
+      });
+    }
+    function isbn10(isbn) {
+      if (isbn.length === 10) return isbn;
+      if (isbn.length !== 13 || isbn.indexOf("978") !== 0) return null;
+      var c = isbn.slice(3, 12), s = 0;
+      for (var i = 0; i < 9; i++) s += (10 - i) * parseInt(c[i], 10);
+      var r = (11 - (s % 11)) % 11;
+      return c + (r === 10 ? "X" : String(r));
+    }
+    function amazon(isbn) {
+      var i10 = isbn10(isbn);
+      if (!i10) return Promise.resolve(null);
+      return sondarImagem("https://images-na.ssl-images-amazon.com/images/P/" + i10 + ".01.L.jpg");
+    }
     function openLibrary(isbn) {
       return new Promise(function (ok) {
         var img = new Image();
@@ -282,7 +304,7 @@
       var p;
       if (chave.indexOf("i:") === 0) {
         var isbn = chave.slice(2);
-        p = googleBuscar("isbn:" + isbn).then(function (u) { return u || openLibrary(isbn); });
+        p = amazon(isbn).then(function (u) { return u || googleBuscar("isbn:" + isbn); }).then(function (u) { return u || openLibrary(isbn); });
       } else {
         var partes = chave.slice(2).split("|");
         var q = 'intitle:"' + partes[0] + '"' + (partes[1] ? ' inauthor:"' + partes[1].split(/[;,]/)[0] + '"' : "");
